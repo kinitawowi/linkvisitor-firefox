@@ -44,6 +44,24 @@
     "weh_prefs_description_skipCheck": {
         "message": "Link Vistor check the history before adding a link, so it's only visited once, if selected, links will be visited every time"
     },
+    "weh_prefs_label_menuPage": {
+        "message": "Show in Page Context Menu"
+    },
+    "weh_prefs_description_menuPage": {
+        "message": "Show \"Mark all links as\" when right-clicking a page"
+    },
+    "weh_prefs_label_menuSelection": {
+        "message": "Show in Selection Context Menu"
+    },
+    "weh_prefs_description_menuSelection": {
+        "message": "Show \"Mark selected links as\" when right-clicking selected text"
+    },
+    "weh_prefs_label_menuLink": {
+        "message": "Show in Link Context Menu"
+    },
+    "weh_prefs_description_menuLink": {
+        "message": "Show \"Toggle visited state\" when right-clicking a link"
+    },
     "mark_all_menu": {
         "message": "Mark all links as"
     },
