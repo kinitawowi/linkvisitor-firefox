@@ -1,29 +1,5 @@
 /*content code*/
 
-function overrideVisitedColour(colour) {   
-    var style = document.getElementById("linkvisitor_override");    
-    if (style == null && colour.length > 0) {
-        style = document.createElement("style");
-        
-        if (style != null) {
-            style.setAttribute("id", "linkvisitor_override");
-            style.setAttribute("type", "text/css");
-        }
-    
-        var heads = document.getElementsByTagName("head");
-        if(heads != null && heads.length > 0)
-            heads[0].appendChild(style);
-        else
-            document.documentElement.appendChild(style);
-    }
-    
-    if (colour.length > 0 && colour !== 'none') {
-    style.textContent = "a:visited, a:visited * { color: " + colour + " !important; }";
-    }
-    else if (style != null) {
-    style.textContent = "";
-    }
-}
 /*
 function markAll(visit) {
     browser.runtime.sendMessage({type: 'linkvisitor-markall-' + (visit ? 'visited' : 'unvisited')})
