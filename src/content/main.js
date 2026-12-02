@@ -73,25 +73,33 @@ function getSafeLinks(links) {
     return safeLinks;
 }
 
-function getLink(url) {    
-    var link;
+function getLinks(url) {
+    var links = [];
 
     if (document.links && document.links.length > 0) {
         for (var i = 0; i < document.links.length; i++) {
-            link = document.links[i];
-            if (link.href === url) {
-                break;
+            if (document.links[i].href === url) {
+                links.push(document.links[i]);
             }
         }
     }
 
-    return link;
+    return links;
 }
 
-function refreshLink(link) {
-    var href = link.href;
-    link.href = '';
-    link.href = href;
+// Firefox reuses a URL's cached visited state while any link to it is still
+// registered (bug 1762387), so remove the href of all links to the URL first
+// and then restore it. An empty href would not do for links to the page
+// itself, because it points to the page again.
+function refreshLinks(links) {
+    var hrefs = [];
+    for (var i = 0; i < links.length; i++) {
+        hrefs.push(links[i].getAttribute('href'));
+        links[i].removeAttribute('href');
+    }
+    for (var j = 0; j < links.length; j++) {
+        links[j].setAttribute('href', hrefs[j]);
+    }
 }
 
 function updateProgress(progress) {
@@ -136,7 +144,7 @@ browser.runtime.onMessage.addListener(function(message, sender, response) {
             
         case "linkvisitor-refreshlink":
             if (message.url) {
-                refreshLink(getLink(message.url));
+                refreshLinks(getLinks(message.url));
             }
             if (message.progress) {
                 updateProgress(message.progress);
