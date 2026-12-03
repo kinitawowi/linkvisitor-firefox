@@ -55,15 +55,20 @@ function logError(err) {
     console.error(err);
 }
 
+// getVisits() looks up this exact URL. history.search() is a text search: it
+// can miss URLs with escaped characters and matches longer URLs containing it.
+function isVisited(url) {
+    return browser.history.getVisits({url: url})
+        .then(function(visits) {
+            return visits.length > 0;
+        });
+}
+
 function toggleLink(link, tab) {
     if (link && link.url && !link.url.startsWith('javascript:')) {
-        browser.history.search({
-                text: link.url,
-                startTime: 0,
-                maxResults: 1
-            })
-        .then(function(items) {
-            if (items && items.length === 1) {
+        isVisited(link.url)
+        .then(function(visited) {
+            if (visited) {
                 if (weh.prefs.debug) {
                     console.log('Toggling Link -> unvisited:', link.url);
                 }
@@ -158,16 +163,12 @@ function nextLink(job) {
         promise = link.visit ? visitLink(link) : unvisitLink(link);
     }
     else {
-        promise = browser.history.search({
-                text: link.url,
-                startTime: 0,
-                maxResults: 1
-            })
-            .then(function(items) {
-                if (link.visit && (!items || items.length === 0)) {
+        promise = isVisited(link.url)
+            .then(function(visited) {
+                if (link.visit && !visited) {
                     return visitLink(link);
                 }
-                else if (!link.visit && items && items.length === 1) {
+                else if (!link.visit && visited) {
                     return unvisitLink(link)
                 }
                 else {
