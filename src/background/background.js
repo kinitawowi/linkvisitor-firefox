@@ -354,8 +354,14 @@ weh.ui.update("settings",{
     contentURL: "content/settings.html"
 });
 
-// var cssOverride = ["a:visited, a:visited * { color: ", null, " !important; }"];
-var cssOverride = ["overrideVisitedColour(\'", null, "\');"];
+// css inserted with tabs.insertCSS, per tab id, so it can be removed again.
+// Unlike a <style> element added by the content script, it is not blocked by
+// a page's Content-Security-Policy. Pages that the tab keeps for Back and
+// Forward still have the css that was current when they were shown, so every
+// css ever inserted into the tab is removed before the new one is added.
+var insertedCss = {};
+// last pending css update per tab id, so updates of a tab run one after the other
+var cssUpdates = {};
 var exceptions = {};
 
 function updateExceptions(entries) {
@@ -399,18 +405,46 @@ function getHostColour(url) {
     return weh.prefs.doOverrideColour ? colour : undefined;
 }
 
+function setTabCss(tab_id, css) {
+    var known = insertedCss[tab_id] || [];
+    var removals = known.map(function(code) {
+        // removing fails where the add-on cannot reach the page, such as pages
+        // that add-ons may not change (they never got the css) and discarded
+        // tabs; every remembered css is tried again on each later update
+        return browser.tabs.removeCSS(tab_id, {code: code})
+            .then(null, function() {});
+    });
+
+    return Promise.all(removals)
+        .then(function() {
+            if (css) {
+                if (known.indexOf(css) < 0) {
+                    known.push(css);
+                }
+                insertedCss[tab_id] = known;
+                return browser.tabs.insertCSS(tab_id, {code: css});
+            }
+        });
+}
+
 function updateTabOverride(tab) {
     if (tab.url.startsWith("http")) {
         var colour = getHostColour(tab.url);
-        cssOverride[1] = colour || 'none';
-        var css = cssOverride.join('');
+        var css = colour ? "a:visited, a:visited * { color: " + colour + " !important; }" : null;
+        var previous = cssUpdates[tab.id] || Promise.resolve();
 
-        browser.tabs.executeScript(tab.id, {
-            code: css
-        })
-        .then(null, logError);
+        cssUpdates[tab.id] = previous
+            .then(function() {
+                return setTabCss(tab.id, css);
+            })
+            .then(null, logError);
     }
 }
+
+browser.tabs.onRemoved.addListener(function(tab_id) {
+    delete insertedCss[tab_id];
+    delete cssUpdates[tab_id];
+});
 
 function updateAllTabs(force) {
     browser.tabs.query({url: ["http://*/*", "https://*/*"]})
@@ -423,8 +457,10 @@ function updateAllTabs(force) {
 
 
 browser.tabs.onUpdated.addListener(function(tab_id, change_info, tab_info) {
-    //whenever a page change completes within a tab,  add our colour override
-    if (tab_info.url.startsWith("http") && change_info.status === "complete" && weh.prefs.doOverrideColour) {
+    //whenever a page change completes within a tab,  add our colour override,
+    //or remove an old one that a page restored with Back may still have
+    if (tab_info.url.startsWith("http") && change_info.status === "complete" &&
+            (weh.prefs.doOverrideColour || insertedCss[tab_id])) {
         updateTabOverride(tab_info);
     }
     
