@@ -26,6 +26,18 @@ weh.prefs.declare([{
     type: "boolean",
     defaultValue: false
 },{
+    name: "menuPage",
+    type: "boolean",
+    defaultValue: true
+},{
+    name: "menuSelection",
+    type: "boolean",
+    defaultValue: true
+},{
+    name: "menuLink",
+    type: "boolean",
+    defaultValue: true
+},{
     name: "delay",
     type: "integer",
     defaultValue: 10,

@@ -10,7 +10,10 @@ function Prefs() {
                 "overrideColour",
                 "overrideExceptions",
                 "delay",
-                "skipCheck"
+                "skipCheck",
+                "menuPage",
+                "menuSelection",
+                "menuLink"
                 ]}>
                 <WehParam/>
             </WehParamSet>

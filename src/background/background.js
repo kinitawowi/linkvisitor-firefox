@@ -1,55 +1,81 @@
-browser.contextMenus.create({
-    "title": weh._("mark_all_menu"),
-    "type": "normal",
-    "contexts":["page"],
-    "id": "linkvisitor-markall"
-});
+// Context menu entries, each can be turned off in the preferences (#7).
+var menusUpdate = Promise.resolve();
 
-browser.contextMenus.create({
-    "title": weh._("visited"),
-    "type": "normal",
-    "contexts":["page"],
-    "id": "linkvisitor-markall-visited",
-    "parentId": "linkvisitor-markall"
-});
+function createMenus() {
+    return browser.contextMenus.removeAll()
+    .then(function() {
+        if (weh.prefs.menuPage) {
+            browser.contextMenus.create({
+                "title": weh._("mark_all_menu"),
+                "type": "normal",
+                "contexts":["page"],
+                "id": "linkvisitor-markall"
+            });
 
-browser.contextMenus.create({
-    "title": weh._("unvisited"),
-    "type": "normal",
-    "contexts":["page"],
-    "id": "linkvisitor-markall-unvisited",
-    "parentId": "linkvisitor-markall"
-});
+            browser.contextMenus.create({
+                "title": weh._("visited"),
+                "type": "normal",
+                "contexts":["page"],
+                "id": "linkvisitor-markall-visited",
+                "parentId": "linkvisitor-markall"
+            });
 
-browser.contextMenus.create({
-    "title": weh._("mark_selected_menu"),
-    "type": "normal",
-    "contexts":["selection"],
-    "id": "linkvisitor-markselected"
-});
+            browser.contextMenus.create({
+                "title": weh._("unvisited"),
+                "type": "normal",
+                "contexts":["page"],
+                "id": "linkvisitor-markall-unvisited",
+                "parentId": "linkvisitor-markall"
+            });
+        }
 
-browser.contextMenus.create({
-    "title": weh._("visited"),
-    "type": "normal",
-    "contexts":["selection"],
-    "id": "linkvisitor-markselected-visited",
-    "parentId": "linkvisitor-markselected"
-});
+        if (weh.prefs.menuSelection) {
+            browser.contextMenus.create({
+                "title": weh._("mark_selected_menu"),
+                "type": "normal",
+                "contexts":["selection"],
+                "id": "linkvisitor-markselected"
+            });
 
-browser.contextMenus.create({
-    "title": weh._("unvisited"),
-    "type": "normal",
-    "contexts":["selection"],
-    "id": "linkvisitor-markselected-unvisited",
-    "parentId": "linkvisitor-markselected"
-});
+            browser.contextMenus.create({
+                "title": weh._("visited"),
+                "type": "normal",
+                "contexts":["selection"],
+                "id": "linkvisitor-markselected-visited",
+                "parentId": "linkvisitor-markselected"
+            });
 
-browser.contextMenus.create({
-    "title": weh._("toggle_link"),
-    "type": "normal",
-    "contexts":["link"],
-    "id": "linkvisitor-togglelink"
-});
+            browser.contextMenus.create({
+                "title": weh._("unvisited"),
+                "type": "normal",
+                "contexts":["selection"],
+                "id": "linkvisitor-markselected-unvisited",
+                "parentId": "linkvisitor-markselected"
+            });
+        }
+
+        if (weh.prefs.menuLink) {
+            browser.contextMenus.create({
+                "title": weh._("toggle_link"),
+                "type": "normal",
+                "contexts":["link"],
+                "id": "linkvisitor-togglelink"
+            });
+        }
+    });
+}
+
+// Rebuild the menus one after the other, so that overlapping updates do not
+// create the same entry twice.
+function updateMenus() {
+    menusUpdate = menusUpdate
+        .then(createMenus)
+        .then(null, logError);
+}
+
+// Show the menus with the default or last known preferences right away;
+// usePreferences() updates them once the stored preferences are loaded.
+updateMenus();
 
 function logError(err) {
     console.error(err);
@@ -432,6 +458,11 @@ browser.tabs.onUpdated.addListener(function(tab_id, change_info, tab_info) {
 });
 
 function usePreferences() {
+    weh.prefs.on('menuPage', updateMenus);
+    weh.prefs.on('menuSelection', updateMenus);
+    weh.prefs.on('menuLink', updateMenus);
+    updateMenus();
+
     weh.prefs.on('overrideExceptions', function() {
         updateExceptions(weh.prefs.overrideExceptions);
         updateAllTabs();
